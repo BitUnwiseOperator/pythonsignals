@@ -6,19 +6,17 @@ License: MIT License (https://opensource.org/licenses/MIT)
 """
 
 import copy
-
-import numpy as np
 import random
-import scipy
-import scipy.stats
-import scipy.fftpack
 import subprocess
 import warnings
-
 from wave import open as open_wave
-from scipy.io import wavfile
 
 import matplotlib.pyplot as plt
+import numpy as np
+import scipy
+import scipy.fftpack
+import scipy.stats
+from scipy.io import wavfile
 
 try:
     from IPython.display import Audio
