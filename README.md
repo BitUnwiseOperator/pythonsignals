@@ -1,28 +1,50 @@
-# think-dsp
+# signals
 
-## Required reading: how a signal gets its value
+A small library for building signals from periodic components and sampling
+them. `src/main.py` plots a demo.
 
-**Phase** is where you are in a wave's cycle. To get a component's value at time `t`
-(in seconds), find the phase, look up the wave shape there, then scale by amplitude:
+## Setup
 
+Requires [uv](https://docs.astral.sh/uv/) and Python 3.14 or newer.
+
+```sh
+uv sync
 ```
-phase = 2π * freq * t + offset
-value = amp * func(phase)
+
+## Usage
+
+Plot the demo signals:
+
+```sh
+uv run python src/main.py
 ```
 
-| Name     | Meaning                                                      |
-|----------|--------------------------------------------------------------|
-| `freq`   | Cycles per second (Hz). Sets how fast the phase advances.    |
-| `offset` | Phase at `t = 0`, in radians. One full cycle is 2π.          |
-| `func`   | Wave shape, such as `np.sin` or `np.cos`.                    |
-| `amp`    | Peak height above and below zero (for sine and cosine).      |
+Or build your own. Save this as `src/example.py` and run it with
+`uv run python src/example.py`:
 
-Example: with `freq=1`, `amp=0.5`, `offset=π/2` and `func=np.sin`, at `t = 0.25`
-the phase is π, so the value is `0.5 * sin(π) = 0`.
+```python
+import numpy as np
 
-A `Signal` does this for each of its components and adds the results.
+from signals import Component, Signal
 
-### Sampling
+tone = Signal((Component(freq=440, func=np.sin, amp=0.5),))
+wave = tone.make_wave(duration=0.01)
+print(wave.ys[:5])
+```
 
-A `Wave` holds the values (`ys`) of a signal at evenly spaced times (`ts`, in seconds).
-`ts` is not the length of the wave. The length is `len(ys) / sample_rate` seconds.
+## Development
+
+Run these from the project folder.
+
+| Task             | Command                                                 |
+|------------------|---------------------------------------------------------|
+| Tests            | `uv run pytest`                                         |
+| Doctests         | `uv run pytest --doctest-modules src/signals.py`        |
+| Coverage         | `uv run pytest --cov`                                   |
+| Type check       | `uv run basedpyright`                                   |
+| Lint             | `uv run ruff check`                                     |
+| Format check     | `uv run ruff format --check`                            |
+| Apply formatting | `uv run ruff format`                                    |
+
+Coverage leaves out the tests and the ThinkDSP reference code. This is set under
+`[tool.coverage.run]` in `pyproject.toml`.

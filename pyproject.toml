@@ -20,8 +20,15 @@ exclude = ["ThinkDSP", "**/__pycache__", "**/.*", "thinkdsp.py"]
 # the stricter default mode flags matplotlib's incomplete type hints
 typeCheckingMode = "standard"
 
+[tool.coverage.report]
+show_missing = true
+
+[tool.coverage.run]
+omit = ["tests/*", "ThinkDSP/*", "thinkdsp.py"]
+
 [tool.pytest.ini_options]
-addopts = "--ignore=ThinkDSP,thinkdsp.py"
+pythonpath = ["src"]
+testpaths = ["tests"]
 
 [tool.ruff]
 extend-exclude = ["ThinkDSP", "thinkdsp.py"]

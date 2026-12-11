@@ -1,8 +1,6 @@
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
 
-import matplotlib.pyplot as plt
 import numpy as np
 
 
@@ -10,14 +8,17 @@ import numpy as np
 class Component:
     """
     One periodic term in a signal.
-    It contains the data needed to calculate the value at a given time,
-    based on the values used to initialize it.
+
+    value(t) = offset + amp * func(phase)
 
     Args:
-        freq (float): Frequency in Hertz; the cycles per second of the wave.
-        amp (float): Amplitude; the factor that scales the wave shape.
-        offset (float): Phase at t = 0, in radians; positive shifts the wave left.
-        func (Callable): Wave shape, applied to the phase.
+       freq (float): Frequency in hertz (cycles per second). It's used in phase.
+       func (Callable): Periodic wave shape with period 2*pi, such as
+            math.sin. Takes an angle in radians.
+        amp (float): Peak deviation from the offset, assuming func
+            stays within [-1, 1].
+        offset (float): Constant added to the output; moves the wave
+            up (positive) or down (negative).
     """
 
     freq: float
@@ -27,15 +28,18 @@ class Component:
 
     def phase(self, ts: np.ndarray) -> np.ndarray:
         """
-        Calculate the phase at each time.
+        Calculate the phase of the wave at each time.
+
+        phase(t) = 2 * pi * freq * t
 
         Args:
             ts (np.ndarray): Times in seconds.
 
         Returns:
-            np.ndarray: Phase in radians, one per time.
+            np.ndarray: Phase angle in radians for each time, same shape
+                as ts. Not wrapped to [0, 2*pi).
         """
-        return 2 * np.pi * self.freq * ts + self.offset
+        return 2 * np.pi * self.freq * ts
 
 
 @dataclass(frozen=True)
@@ -58,20 +62,26 @@ class Signal:
         """
         Calculate the value of the signal at each time.
 
+        Each component's phase is the position on its shape, and func gives
+        the height there. The height is scaled by amp and shifted by offset,
+        and the components are summed.
+
         Args:
             ts (np.ndarray): Times in seconds.
 
         Returns:
             np.ndarray: One value per time.
+
+        Example:
+
+            >>> ts = np.array([0, 0.25, 0.5, 0.75])
+            >>> wave = Component(freq=1, func=np.sin, amp=3, offset=10)
+            >>> Signal((wave,)).evaluate(ts).round(6).tolist()
+            [10.0, 13.0, 10.0, 7.0]
         """
         ys = np.zeros_like(ts, dtype=float)
         for c in self.components:
-            # phase is your position on the shape, and func tells you the height there.
-            # Example: ts = [0, 0.25, 0.5, 0.75], freq=1, amp=1, offset=0
-            # phase = c.phase(ts)  -> [0, pi/2, pi, 3pi/2]
-            # sin(phase)           -> [0, 1, 0, -1]  (up to rounding)
-            # scale by amp, then add into ys so the components sum
-            ys += c.amp * c.func(c.phase(ts))
+            ys += c.offset + c.amp * c.func(c.phase(ts))
         return ys
 
     def make_wave(
@@ -112,11 +122,3 @@ class Wave:
     @property
     def ts(self) -> np.ndarray:
         return self.start + np.arange(len(self.ys)) / self.sample_rate
-
-    def plot(self, scale_factor: int = 1, **kwargs: Any) -> None:
-        """Plots the wave.
-
-        If the ys are complex, plots the real part.
-
-        """
-        _ = plt.plot(self.ts * scale_factor, np.real(self.ys), **kwargs)
